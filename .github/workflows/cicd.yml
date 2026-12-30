@@ -29,6 +29,10 @@ jobs:
           kubectl apply -f k8s/ingress.yaml
           kubectl apply -f k8s/deployment.yaml
           kubectl rollout restart deployment/wisecow
-          kubectl rollout status deployment/wisecow --timeout=120s
+
+      - name: Build and push image
+        run: |
+         kubectl rollout status deployment/wisecow --timeout=120s
+
 
           kubectl port-forward -n ingress-nginx svc/ingress-nginx-controller 8443:443
