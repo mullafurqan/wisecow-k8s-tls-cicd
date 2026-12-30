@@ -6,8 +6,8 @@ spec:
   ingressClassName: nginx
   tls:
     - hosts:
-        - wisecow.local
-      secretName: wisecow-tls      # the certificate from Step B
+        - local
+      secretName: wisecow-tls      
   rules:
     - host: wisecow.local
       http:
