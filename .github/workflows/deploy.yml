@@ -1,50 +1,63 @@
-name: Build and Deploy Wisecow
+name: Wisecow CI/CD
 
 on:
   push:
-    branches: [main]               # runs when you push to main
+    branches: [main]
+  workflow_dispatch:
 
-permissions:
-  contents: read
-  packages: write                  # allows uploading images to GitHub
+env:
+  IMAGE_NAME: mullafurqan/wisecow   # change to your Docker Hub username
 
 jobs:
-  build:
-    runs-on: ubuntu-latest         # a free GitHub computer
+  build-and-push:
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.vars.outputs.tag }}
     steps:
-      - name: Get the code
+      - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Log in to GitHub Container Registry
+      - name: Set image tag from commit
+        id: vars
+        run: echo "tag=sha-${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+
+      - name: Log in to Docker Hub
         uses: docker/login-action@v3
         with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}   # built in, no setup needed
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
 
-      - name: Build and push the image
+      - name: Build and push image
         uses: docker/build-push-action@v6
         with:
           context: .
           push: true
-          tags: ghcr.io/${{ github.actor }}/wisecow:latest
+          tags: |
+            ${{ env.IMAGE_NAME }}:latest
+            ${{ env.IMAGE_NAME }}:${{ steps.vars.outputs.tag }}
 
   deploy:
-    needs: build                   # only runs if build succeeded
+    needs: build-and-push
     runs-on: ubuntu-latest
     steps:
-      - name: Get the code
+      - name: Checkout code
         uses: actions/checkout@v4
 
       - name: Install kubectl
         uses: azure/setup-kubectl@v4
 
-      - name: Connect to the cluster
+      - name: Set up cluster access
         run: |
-          mkdir -p ~/.kube
-          echo "${{ secrets.KUBECONFIG_B64 }}" | base64 -d > ~/.kube/config
+          mkdir -p $HOME/.kube
+          echo "${{ secrets.KUBECONFIG_B64 }}" | base64 -d > $HOME/.kube/config
 
-      - name: Deploy
+      - name: Apply Service and Ingress
         run: |
-          kubectl apply -f k8s/
-          kubectl rollout restart deployment/wisecow
+          kubectl apply -f k8s/service.yaml
+          kubectl apply -f k8s/ingress.yaml
+
+      - name: Deploy the new image
+        run: |
+          kubectl apply -f k8s/deployment.yaml
+          kubectl set image deployment/wisecow wisecow=${{ env.IMAGE_NAME }}:${{ needs.build-and-push.outputs.tag }}
+          kubectl rollout status deployment/wisecow --timeout=120s
