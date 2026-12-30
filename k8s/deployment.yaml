@@ -1,0 +1,20 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: wisecow
+spec:
+  replicas: 2                      # run 2 copies for safety
+  selector:
+    matchLabels:
+      app: wisecow
+  template:
+    metadata:
+      labels:
+        app: wisecow               # a tag used to connect the pieces
+    spec:
+      containers:
+        - name: wisecow
+          image: mullafurqan/wisecow:latest
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 4499
