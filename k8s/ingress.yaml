@@ -6,7 +6,7 @@ spec:
   ingressClassName: nginx
   tls:
     - hosts:
-        - local
+        - wisecow.local
       secretName: wisecow-tls      
   rules:
     - host: wisecow.local
