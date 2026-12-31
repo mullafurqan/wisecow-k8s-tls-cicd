@@ -225,7 +225,7 @@ The Wisecow application is successfully deployed and accessible through HTTPS us
 
 <div align="center">
 
-![Wisecow Application Output](screenshots/wisecow-output.webp)
+![Wisecow Application Output](screenshots/wisecow-output.png)
 
 **Application URL:** https://wisecow.local:8443
 
